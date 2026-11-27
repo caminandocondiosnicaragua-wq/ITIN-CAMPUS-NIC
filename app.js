@@ -2147,15 +2147,9 @@
 
     const answerPage = document.createElement('section');
     answerPage.className = 'admin-detail-page print-answers-page';
-    const programForAnswers = fieldValue(student, ['Programa','Programa solicitado','ProgramaAcademico','Carrera']) ||
-      activeAdminAnswers.map(answer => fieldValue(answer, ['Programa','Programa solicitado','ProgramaAcademico','Carrera'])).find(Boolean) || 'No indicado en los datos devueltos';
     const answerHeading = document.createElement('h4');
     answerHeading.textContent = 'Página 4 · Preguntas y respuestas de entrevista';
     answerPage.appendChild(answerHeading);
-    const programLine = document.createElement('p');
-    programLine.className = 'admin-answer-program';
-    programLine.textContent = 'Programa: ' + programForAnswers;
-    answerPage.appendChild(programLine);
     const questionIndex = new Map();
     activeAdminQuestions.forEach((question, index) => {
       const props = getProperties(question);
@@ -2199,6 +2193,7 @@
       const resolvedNumber = numberFromQuestionText ? Number(numberFromQuestionText[1]) : (embeddedNumber ? Number(embeddedNumber[1]) : NaN);
       return {
         answer, props, index,
+        program: relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '',
         question: resolvedQuestion || questionIdentifier || relationLabels(questionValue).join(', ') || '',
         questionNumber: Number.isFinite(resolvedNumber) && resolvedNumber > 0 ? resolvedNumber : (Number.isFinite(questionNumber) && questionNumber > 0 ? questionNumber : (relatedQuestion ? relatedQuestion.index + 1 : index + 1)),
         response: fieldValue(answer, ['Respuesta','RespuestaTexto','Contenido','RespuestaEstudiante','Answer','RespuestaAbierta']) ||
@@ -2206,6 +2201,12 @@
       };
     });
     answerItems.sort((a,b) => a.questionNumber - b.questionNumber || a.index - b.index);
+    const programFromInterview = answerItems.map(item => item.program).find(Boolean);
+    const programForAnswers = programFromInterview || (matchingAnswers.length === 0 ? 'Maestría' : 'Programa no identificado');
+    const programLine = document.createElement('p');
+    programLine.className = 'admin-answer-program';
+    programLine.textContent = 'Programa: ' + programForAnswers;
+    answerPage.appendChild(programLine);
     if (!answerItems.length) {
       const p = document.createElement('p');
       p.textContent = 'No se encontraron respuestas relacionadas con este estudiante.';
