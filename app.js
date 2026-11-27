@@ -2191,9 +2191,11 @@
       const embeddedNumber = String(identifierForNumber).match(/(?:bach|lic|mae|mast)0*(\d+)/i);
       const numberFromQuestionText = String(resolvedQuestion).match(/^\s*(\d+)\s*[.)-]/);
       const resolvedNumber = numberFromQuestionText ? Number(numberFromQuestionText[1]) : (embeddedNumber ? Number(embeddedNumber[1]) : NaN);
+      const questionCode = String(questionIdentifier || relationLabels(questionValue).join(' ') || identifierForNumber || '');
+      const programByCode = /^(bach)/i.test(questionCode) ? 'Bachillerato' : (/^(lic)/i.test(questionCode) ? 'Licenciatura' : '');
       return {
         answer, props, index,
-        program: relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '',
+        program: (relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '') || programByCode,
         question: resolvedQuestion || questionIdentifier || relationLabels(questionValue).join(', ') || '',
         questionNumber: Number.isFinite(resolvedNumber) && resolvedNumber > 0 ? resolvedNumber : (Number.isFinite(questionNumber) && questionNumber > 0 ? questionNumber : (relatedQuestion ? relatedQuestion.index + 1 : index + 1)),
         response: fieldValue(answer, ['Respuesta','RespuestaTexto','Contenido','RespuestaEstudiante','Answer','RespuestaAbierta']) ||
