@@ -2193,7 +2193,7 @@
       const resolvedNumber = numberFromQuestionText ? Number(numberFromQuestionText[1]) : (embeddedNumber ? Number(embeddedNumber[1]) : NaN);
       const questionCode = String(questionIdentifier || relationLabels(questionValue).join(' ') || identifierForNumber || '');
       const programSource = questionCode + ' ' + resolvedQuestion;
-      const programByCode = /^(bach)/i.test(questionCode) || /\bbachillerato\b/i.test(programSource) ? 'Bachillerato' : /^(lic)/i.test(questionCode) || /\blicenciatura\b/i.test(programSource) ? 'Licenciatura' : /^(mae|mast)/i.test(questionCode) || /\bmaestr[ií]a\b/i.test(programSource) ? 'Maestría' : '';
+      const programByCode = /^(bach)/i.test(questionCode) || /\bbach\w*/i.test(programSource) ? 'Bachillerato' : /^(lic)/i.test(questionCode) || /\blic\w*/i.test(programSource) ? 'Licenciatura' : /^(mae|mast)/i.test(questionCode) || /\bmaestr[ií]a\b/i.test(programSource) ? 'Maestría' : '';
       return {
         answer, props, index,
         program: (relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '') || programByCode,
