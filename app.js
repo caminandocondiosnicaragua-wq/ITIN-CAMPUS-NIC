@@ -2192,8 +2192,8 @@
       const numberFromQuestionText = String(resolvedQuestion).match(/^\s*(\d+)\s*[.)-]/);
       const resolvedNumber = numberFromQuestionText ? Number(numberFromQuestionText[1]) : (embeddedNumber ? Number(embeddedNumber[1]) : NaN);
       const questionCode = String(questionIdentifier || relationLabels(questionValue).join(' ') || identifierForNumber || '');
-      const programSource = questionCode + ' ' + resolvedQuestion;
-      const programByCode = /^(bach)/i.test(questionCode) || /\bbach\w*/i.test(programSource) ? 'Bachillerato' : /^(lic)/i.test(questionCode) || /\blic\w*/i.test(programSource) ? 'Licenciatura' : /^(mae|mast)/i.test(questionCode) || /\bmaestr[ií]a\b/i.test(programSource) ? 'Maestría' : '';
+      const programSource = [questionCode, questionIdentifier, relationLabels(questionValue).join(' '), identifierForNumber, relatedQuestion && relatedQuestion.identifier, resolvedQuestion, relatedQuestion && fieldValue(relatedQuestion, ['Programa'])].filter(Boolean).join(' ');
+      const programByCode = /\bbach\w*/i.test(programSource) ? 'Bachillerato' : /\blic\w*/i.test(programSource) ? 'Licenciatura' : /\b(mae|mast|maestr[ií]a)\w*/i.test(programSource) ? 'Maestría' : '';
       return {
         answer, props, index,
         program: (relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '') || programByCode,
