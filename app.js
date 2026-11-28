@@ -1576,7 +1576,7 @@
   }
 
   function inferProgramFromAnswers(answers, student) {
-    const matching = answers.filter(answer => belongsToStudent(answer, student));
+    const matching = answers.filter(answer => belongsToInterviewStudent(answer, student));
     for (const answer of matching) {
       const props = getProperties(answer);
       const value = props.IdPreg_entrevista || props.IdPregEntrevista;
@@ -1597,6 +1597,19 @@
     const props = getProperties(record);
     return Object.entries(props).some(([key, value]) => {
       if (!/estudiante|alumno|nombrecompleto|ide/i.test(key)) return false;
+      const ids = relationIds(value);
+      return ids.includes(id) || (typeof value === 'string' && value === id);
+    });
+  }
+
+  // Entrevistas: NombreCompleto es la relación al estudiante en REP_ENTREVISTA.
+  // Se mantiene belongsToStudent intacta para documentos y demás módulos.
+  function belongsToInterviewStudent(answer, student) {
+    const id = recordId(student);
+    if (!id) return false;
+    const props = getProperties(answer);
+    return Object.entries(props).some(([key, value]) => {
+      if (!/^(estudiante|alumno|nombrecompleto|nombre completo|idestudiante)$/i.test(String(key).replace(/[_-]/g, ' ').trim())) return false;
       const ids = relationIds(value);
       return ids.includes(id) || (typeof value === 'string' && value === id);
     });
@@ -2166,7 +2179,7 @@
       const pageTitle = plainNotionText(question.title || question.Title);
       if (pageTitle) questionIndex.set(normalizedQuestionKey(pageTitle), item);
     });
-    const matchingAnswers = activeAdminAnswers.filter(answer => belongsToStudent(answer, student));
+    const matchingAnswers = activeAdminAnswers.filter(answer => belongsToInterviewStudent(answer, student));
     const answerItems = matchingAnswers.map((answer, index) => {
       const props = getProperties(answer);
       const questionValue = props.IdPreg_entrevista || props.IdPregEntrevista || props.PreguntaRelacionada || props.PreguntaID || props.Preguntas || props.Pregunta;
