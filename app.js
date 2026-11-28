@@ -231,8 +231,101 @@
     return true;
   }
 
-  nextButton.addEventListener('click', () => {
+  // Verificación anticipada de duplicados (Nombre + Cédula) mediante API.
+  const cedulaField = form.elements.namedItem('Cedula');
+  const nombreField = form.elements.namedItem('NombreCompleto');
+  let duplicateCheck = { status: 'idle', duplicated: false, value: '' };
+  let duplicateCheckTimer = null;
+  let duplicateRequestToken = 0;
+
+  function resetDuplicateCheck() {
+    duplicateRequestToken++;
+    clearTimeout(duplicateCheckTimer);
+    duplicateCheck = { status: 'idle', duplicated: false, value: '' };
+  }
+
+  async function verifyStudentDuplicate() {
+    const nombre = String(nombreField && nombreField.value || '').trim();
+    const cedula = String(cedulaField && cedulaField.value || '').trim();
+    if (!nombre || cedula.length < 16) return false;
+
+    const token = ++duplicateRequestToken;
+    duplicateCheck = { status: 'checking', duplicated: false, value: cedula };
+    alertBox.textContent = 'Verificando si el estudiante ya está registrado…';
+    alertBox.className = 'form-alert';
+    alertBox.hidden = false;
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'verificarEstudiante', estudiante: { NombreCompleto: nombre, Cedula: cedula } }),
+        redirect: 'follow'
+      });
+      const result = await response.json();
+      if (token !== duplicateRequestToken) return false;
+
+      const errorMessage = String(result && result.error || result && result.mensaje || '');
+      const isDuplicate = result && result.ok === false && /duplicad|ya (?:está|esta|existe)|registrad[oa]|coincid/i.test(errorMessage);
+      if (isDuplicate) {
+        duplicateCheck = { status: 'duplicate', duplicated: true, value: cedula };
+        alertBox.textContent = errorMessage || 'Este estudiante ya se encuentra registrado.';
+        alertBox.className = 'form-alert';
+        alertBox.hidden = false;
+        return false;
+      }
+      if (!response.ok || !result || result.ok !== true) {
+        duplicateCheck = { status: 'error', duplicated: false, value: cedula };
+        alertBox.textContent = 'No pudimos completar la verificación ahora. La validación se repetirá al enviar la solicitud.';
+        alertBox.className = 'form-alert';
+        alertBox.hidden = false;
+        return false;
+      }
+
+      duplicateCheck = { status: 'verified', duplicated: false, value: cedula };
+      alertBox.textContent = 'Cédula verificada. Puedes continuar con tu solicitud.';
+      alertBox.className = 'form-alert form-alert-success';
+      alertBox.hidden = false;
+      return true;
+    } catch (error) {
+      if (token !== duplicateRequestToken) return false;
+      duplicateCheck = { status: 'error', duplicated: false, value: cedula };
+      alertBox.textContent = 'No pudimos verificar la cédula ahora. La validación se repetirá al enviar la solicitud.';
+      alertBox.className = 'form-alert';
+      alertBox.hidden = false;
+      console.error('Error en verificación anticipada:', error);
+      return false;
+    }
+  }
+
+  function scheduleDuplicateCheck() {
+    resetDuplicateCheck();
+    const nombre = String(nombreField && nombreField.value || '').trim();
+    const cedula = String(cedulaField && cedulaField.value || '').trim();
+    if (!nombre || cedula.length < 16) return;
+    duplicateCheckTimer = setTimeout(() => { verifyStudentDuplicate(); }, 700);
+  }
+
+  if (cedulaField) cedulaField.addEventListener('input', scheduleDuplicateCheck);
+  if (nombreField) nombreField.addEventListener('input', scheduleDuplicateCheck);
+
+  nextButton.addEventListener('click', async () => {
     if (!validateCurrentStep()) return;
+    if (currentStep === 0) {
+      const cedula = String(cedulaField.value || '').trim();
+      const nombre = String(nombreField.value || '').trim();
+      if (duplicateCheck.value !== cedula || duplicateCheck.status === 'idle' || duplicateCheck.status === 'checking') {
+        clearTimeout(duplicateCheckTimer);
+        await verifyStudentDuplicate();
+      }
+      if (duplicateCheck.duplicated) {
+        alertBox.textContent = 'No puedes continuar porque el estudiante ya está registrado.';
+        alertBox.hidden = false;
+        alertBox.className = 'form-alert';
+        cedulaField.focus();
+        return;
+      }
+    }
     const active = activeStepIndexes();
     currentStep = active[active.indexOf(currentStep) + 1];
     updateStep();
