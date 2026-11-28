@@ -2205,11 +2205,13 @@
       const numberFromQuestionText = String(resolvedQuestion).match(/^\s*(\d+)\s*[.)-]/);
       const resolvedNumber = numberFromQuestionText ? Number(numberFromQuestionText[1]) : (embeddedNumber ? Number(embeddedNumber[1]) : NaN);
       const questionCode = String(questionIdentifier || relationLabels(questionValue).join(' ') || identifierForNumber || '');
-      const programSource = [questionCode, questionIdentifier, relationLabels(questionValue).join(' '), identifierForNumber, relatedQuestion && relatedQuestion.identifier, resolvedQuestion, relatedQuestion && fieldValue(relatedQuestion, ['Programa'])].filter(Boolean).join(' ');
-      const programByCode = /\bbach\w*/i.test(programSource) ? 'Bachillerato' : /\blic\w*/i.test(programSource) ? 'Licenciatura' : /\b(mae|mast|maestr[ií]a)\w*/i.test(programSource) ? 'Maestría' : '';
+      const programSource = [questionCode, questionIdentifier, relationLabels(questionValue).join(' '), identifierForNumber, relatedQuestion && relatedQuestion.identifier, resolvedQuestion, relatedQuestion && fieldValue(relatedQuestion, ['Programa']), ...Object.entries(props).filter(([key]) => /idpreg|pregunta|programa/i.test(key)).map(([,value]) => relationLabels(value).join(' ') || detailDisplayValue(value))].filter(Boolean).join(' ');
+      const programByCode = /(^|[^a-z])bach\w*/i.test(programSource) ? 'Bachillerato' : /(^|[^a-z])lic\w*/i.test(programSource) ? 'Licenciatura' : /(^|[^a-z])(mae|mast|maestr[ií]a)\w*/i.test(programSource) ? 'Maestría' : '';
+      const programFromQuestion = relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '';
+      const programFromQuery = relatedQuestion ? relatedQuestion._programFromQuery : '';
       return {
         answer, props, index,
-        program: (relatedQuestion ? (fieldValue(relatedQuestion, ['Programa']) || relatedQuestion._programFromQuery) : '') || programByCode,
+        program: programByCode || programFromQuestion || programFromQuery,
         question: resolvedQuestion || questionIdentifier || relationLabels(questionValue).join(', ') || '',
         questionNumber: Number.isFinite(resolvedNumber) && resolvedNumber > 0 ? resolvedNumber : (Number.isFinite(questionNumber) && questionNumber > 0 ? questionNumber : (relatedQuestion ? relatedQuestion.index + 1 : index + 1)),
         response: fieldValue(answer, ['Respuesta','RespuestaTexto','Contenido','RespuestaEstudiante','Answer','RespuestaAbierta']) ||
