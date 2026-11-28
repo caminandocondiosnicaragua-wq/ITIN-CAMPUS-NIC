@@ -2196,7 +2196,7 @@
       const programByCode = /\bbach\w*/i.test(programSource) ? 'Bachillerato' : /\blic\w*/i.test(programSource) ? 'Licenciatura' : /\b(mae|mast|maestr[ií]a)\w*/i.test(programSource) ? 'Maestría' : '';
       return {
         answer, props, index,
-        program: (relatedQuestion ? fieldValue(relatedQuestion, ['Programa']) : '') || programByCode,
+        program: (relatedQuestion ? (fieldValue(relatedQuestion, ['Programa']) || relatedQuestion._programFromQuery) : '') || programByCode,
         question: resolvedQuestion || questionIdentifier || relationLabels(questionValue).join(', ') || '',
         questionNumber: Number.isFinite(resolvedNumber) && resolvedNumber > 0 ? resolvedNumber : (Number.isFinite(questionNumber) && questionNumber > 0 ? questionNumber : (relatedQuestion ? relatedQuestion.index + 1 : index + 1)),
         response: fieldValue(answer, ['Respuesta','RespuestaTexto','Contenido','RespuestaEstudiante','Answer','RespuestaAbierta']) ||
@@ -2262,7 +2262,8 @@
         try { result = JSON.parse(raw); } catch (_) { throw new Error('La API no devolvió JSON válido al consultar preguntas.'); }
         if (!response.ok || result.ok === false) throw new Error(result.error || result.mensaje || 'No se pudieron cargar las preguntas.');
         const data = result.preguntas || result.datos || result.data || result.registros || [];
-        return Array.isArray(data) ? data : (Array.isArray(data.registros) ? data.registros : []);
+        const records = Array.isArray(data) ? data : (Array.isArray(data.registros) ? data.registros : []);
+        return records.map(question => ({ ...question, _programFromQuery: programa }));
       })));
       const questionsById = new Map();
       questionLists.flat().forEach(question => {
