@@ -2604,6 +2604,7 @@
     }
   });
   function openAdminModuleShortcut(moduleKey) {
+    try { sessionStorage.removeItem('itin_matricula_contexto'); } catch (error) {}
     if (moduleKey === 'matriculas' && activeAdminStudent) {
       const requestedProgram = fieldValue(activeAdminStudent, ['Programa','Programa solicitado','ProgramaAcademico','Carrera']) || inferProgramFromAnswers(activeAdminAnswers, activeAdminStudent);
       const photoNode = adminProfilePhotoFrame && adminProfilePhotoFrame.querySelector('img');
@@ -2616,8 +2617,6 @@
         foto: selectedProfilePhotoUrl || (photoNode ? photoNode.src : '')
       };
       try { sessionStorage.setItem('itin_matricula_contexto', JSON.stringify(context)); } catch (error) {}
-    } else if (moduleKey === 'matriculas') {
-      try { sessionStorage.removeItem('itin_matricula_contexto'); } catch (error) {}
     }
     closeAdminStudentDetail();
     const card = document.querySelector('[data-admin-module="' + moduleKey + '"]');
