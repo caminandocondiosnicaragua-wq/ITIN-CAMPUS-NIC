@@ -2609,7 +2609,7 @@
     if (card) card.click();
   }
   if (detailEnroll) detailEnroll.addEventListener('click', () => { if (!activeAdminStudent) return; try { sessionStorage.setItem('itin_matricula_contexto', JSON.stringify({estudianteId: recordId(activeAdminStudent), estudiante: studentField(activeAdminStudent, 'nombre')})); } catch (e) {} openAdminModuleShortcut('matriculas'); });
-  if (detailPayments) detailPayments.addEventListener('click', () => openAdminModuleShortcut('pagos'));
+  if (detailPayments) detailPayments.addEventListener('click', () => { if (!activeAdminStudent) return; try { sessionStorage.setItem('itin_pago_contexto', JSON.stringify({estudianteId: recordId(activeAdminStudent), estudiante: studentField(activeAdminStudent, 'nombre'), historial: true})); } catch (e) {} openAdminModuleShortcut('pagos'); });
 
   function closeAdminStudentDetail() {
     if (adminDetailOverlay) adminDetailOverlay.hidden = true;
