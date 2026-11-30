@@ -2009,7 +2009,7 @@
       'NombreCompleto','Nombre completo','Nombre','Cedula','Cédula','FechaNac','Fecha de nacimiento','Edad',
       'Correo','Celular','Departamento','Municipio','Dirección','Direccion','EstadoCivil','Estado civil',
       'Profesión','Profesion','Escolaridad','GradoAprobado','Cargo','Asociación','Asociacion',
-      'NombrePastor','Iglesia','Programa','FechaEntrevista','Estado','Observaciones'
+      'NombrePastor','Iglesia','FechaEntrevista','Estado','Observaciones'
     ];
     const orderedNames = [];
     studentFieldOrder.forEach(name => {
