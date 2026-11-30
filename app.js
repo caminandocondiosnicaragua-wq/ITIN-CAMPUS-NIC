@@ -2332,6 +2332,12 @@
           Object.entries(props).filter(([key]) => /respuesta/i.test(key)).map(([,value]) => detailDisplayValue(value)).filter(Boolean).join(' · ')
       };
     });
+    const programFromInterview = answerItems.map(item => item.program).find(Boolean);
+    const programForAnswers = programFromInterview || (matchingAnswers.length === 0 ? 'Maestría' : 'Programa no identificado');
+    const programLine = document.createElement('p');
+    programLine.className = 'admin-answer-program';
+    programLine.textContent = 'Programa: ' + programForAnswers;
+    answerPage.appendChild(programLine);
     answerItems.sort((a,b) => a.questionNumber - b.questionNumber || a.index - b.index);
     if (!answerItems.length) {
       const p = document.createElement('p');
