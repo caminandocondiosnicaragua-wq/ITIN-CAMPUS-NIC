@@ -939,7 +939,7 @@
 
   // Módulo Solicitudes: consulta de estudiantes en modo de solo lectura.
   const adminModuleInfo = {
-    solicitudes: { kicker: '01 / ADMISIONES', title: 'Solicitudes y consultas', description: 'Solicitudes de ingreso, documentos y consulta de estudiantes activos e historial.' },
+    solicitudes: { kicker: '01 / EXPEDIENTES', title: 'Expedientes', description: 'Consulta y gestión de expedientes de estudiantes, documentos y entrevistas.' },
     matriculas: { kicker: '02 / REGISTRO', title: 'Matrículas', description: 'Registro y consulta de matrículas por estudiante, programa y período.' },
     pagos: { kicker: '03 / FINANZAS', title: 'Gestión de pagos', description: 'Registro de pagos, recibos, cargos y saldos pendientes.' },
     academico: { kicker: '04 / CONFIGURACIÓN', title: 'Control académico', description: 'Administración de programas, asignaturas, profesores y precios.' }
@@ -1016,7 +1016,7 @@
     if (!adminStudentsHead || !adminStudentsBody) return;
     const columns = [
       ['nombre', 'Estudiante'], ['cedula', 'Cédula'], ['correo', 'Correo'],
-      ['celular', 'Teléfono'], ['programa', 'Programa'], ['fecha', 'Fecha'], ['estado', 'Estado']
+      ['celular', 'Teléfono'], ['fecha', 'Fecha'], ['estado', 'Estado']
     ];
     adminStudentsHead.replaceChildren();
     const headerRow = document.createElement('tr');
@@ -2312,12 +2312,6 @@
       };
     });
     answerItems.sort((a,b) => a.questionNumber - b.questionNumber || a.index - b.index);
-    const programFromInterview = answerItems.map(item => item.program).find(Boolean);
-    const programForAnswers = programFromInterview || (matchingAnswers.length === 0 ? 'Maestría' : 'Programa no identificado');
-    const programLine = document.createElement('p');
-    programLine.className = 'admin-answer-program';
-    programLine.textContent = 'Programa: ' + programForAnswers;
-    answerPage.appendChild(programLine);
     if (!answerItems.length) {
       const p = document.createElement('p');
       p.textContent = 'No se encontraron respuestas relacionadas con este estudiante.';
