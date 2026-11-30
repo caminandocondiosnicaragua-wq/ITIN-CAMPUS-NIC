@@ -2608,7 +2608,7 @@
     const card = document.querySelector('[data-admin-module="' + moduleKey + '"]');
     if (card) card.click();
   }
-  if (detailEnroll) detailEnroll.addEventListener('click', () => openAdminModuleShortcut('matriculas'));
+  if (detailEnroll) detailEnroll.addEventListener('click', () => { if (!activeAdminStudent) return; try { sessionStorage.setItem('itin_matricula_contexto', JSON.stringify({estudianteId: recordId(activeAdminStudent), estudiante: studentField(activeAdminStudent, 'nombre')})); } catch (e) {} openAdminModuleShortcut('matriculas'); });
   if (detailPayments) detailPayments.addEventListener('click', () => openAdminModuleShortcut('pagos'));
 
   function closeAdminStudentDetail() {
