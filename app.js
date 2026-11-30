@@ -939,7 +939,7 @@
 
   // Módulo Solicitudes: consulta de estudiantes en modo de solo lectura.
   const adminModuleInfo = {
-    solicitudes: { kicker: '01 / EXPEDIENTES', title: 'Expedientes', description: 'Consulta y gestión de expedientes de estudiantes, documentos y entrevistas.' },
+    solicitudes: { kicker: '01 / CONSULTAS', title: 'Consultas', description: 'Acceso a expedientes, historial de pagos y movimientos financieros.' },
     matriculas: { kicker: '02 / REGISTRO', title: 'Matrículas', description: 'Registro y consulta de matrículas por estudiante, programa y período.' },
     pagos: { kicker: '03 / FINANZAS', title: 'Gestión de pagos', description: 'Registro de pagos, recibos, cargos y saldos pendientes.' },
     academico: { kicker: '04 / CONFIGURACIÓN', title: 'Control académico', description: 'Administración de programas, asignaturas, profesores y precios.' }
@@ -1093,6 +1093,22 @@
   if (adminStudentSearch) adminStudentSearch.addEventListener('input', renderAdminStudents);
   if (adminRefreshStudents) adminRefreshStudents.addEventListener('click', () => loadAdminStudents(true));
 
+  const adminConsultasGrid = document.getElementById('admin-consultas-grid');
+  if (adminConsultasGrid) adminConsultasGrid.addEventListener('click', (event) => {
+    const selected = event.target.closest('[data-consulta-card]');
+    if (!selected) return;
+    const kind = selected.dataset.consultaCard;
+    if (kind === 'expedientes') {
+      adminConsultasGrid.hidden = true;
+      if (adminSolicitudesTools) adminSolicitudesTools.hidden = false;
+      if (adminModulePlaceholder) adminModulePlaceholder.hidden = true;
+      loadAdminStudents();
+      return;
+    }
+    const label = kind === 'registro-pagos' ? 'Registro de pagos' : 'Movimientos';
+    showDetailStatus(label + ' se habilitará en su tarjeta de consulta cuando se desarrolle ese módulo.', false);
+  });
+
   adminModuleCards.forEach((card) => {
     card.addEventListener('click', () => {
       const info = adminModuleInfo[card.dataset.adminModule];
@@ -1108,14 +1124,19 @@
       if (adminMailboxModule) adminMailboxModule.hidden = true;
       if (adminAgendaModule) adminAgendaModule.hidden = true;
       const isSolicitudes = card.dataset.adminModule === 'solicitudes';
-      if (adminSolicitudesTools) adminSolicitudesTools.hidden = !isSolicitudes;
+      const adminConsultasGrid = document.getElementById('admin-consultas-grid');
+      if (adminConsultasGrid) adminConsultasGrid.hidden = !isSolicitudes;
+      if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
       if (adminModulePlaceholder) adminModulePlaceholder.hidden = isSolicitudes;
-      if (isSolicitudes) loadAdminStudents();
+      if (isSolicitudes && adminConsultasGrid) adminConsultasGrid.querySelectorAll('[data-consulta-card]').forEach((item) => item.disabled = false);
     });
   });
   if (adminBackButton && adminModuleView && adminDashboard) {
     adminBackButton.addEventListener('click', () => {
       adminModuleView.hidden = true;
+      const adminConsultasGrid = document.getElementById('admin-consultas-grid');
+      if (adminConsultasGrid) adminConsultasGrid.hidden = true;
+      if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
       adminDashboard.querySelector('.admin-card-grid').hidden = false;
       const adminMailboxModule = document.getElementById('admin-mailbox-module');
       const adminAgendaModule = document.getElementById('admin-agenda-module');
