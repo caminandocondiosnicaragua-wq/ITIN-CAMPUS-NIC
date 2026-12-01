@@ -1105,6 +1105,13 @@
       loadAdminStudents();
       return;
     }
+    if (kind === 'registro-pagos' && typeof window.ITINPaymentsHistoryMount === 'function') {
+      adminConsultasGrid.hidden = true;
+      if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
+      if (adminModulePlaceholder) adminModulePlaceholder.hidden = true;
+      window.ITINPaymentsHistoryMount();
+      return;
+    }
     const label = kind === 'registro-pagos' ? 'Registro de pagos' : 'Movimientos';
     showDetailStatus(label + ' se habilitará en su tarjeta de consulta cuando se desarrolle ese módulo.', false);
   });
