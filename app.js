@@ -1106,7 +1106,25 @@
       loadAdminStudents();
       return;
     }
-    if (kind === 'registro-pagos' && typeof window.ITINPaymentsHistoryMount === 'function') {
+    if (kind === 'registro-pagos') {
+      adminConsultasGrid.hidden = true;
+      if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
+      if (adminModulePlaceholder) adminModulePlaceholder.hidden = true;
+      const adminModuleView = document.getElementById('admin-module-view');
+      if (adminModuleView) adminModuleView.hidden = false;
+      const adminDashboard = document.getElementById('admin-dashboard');
+      if (adminDashboard) {
+        const cards = adminDashboard.querySelector('.admin-card-grid');
+        if (cards) cards.hidden = true;
+      }
+      if (typeof window.ITINPaymentsHistoryMount !== 'function') {
+        showDetailStatus('El módulo Registro de pagos no se ha cargado. Recarga la página.', true);
+        return;
+      }
+      window.ITINPaymentsHistoryMount();
+      return;
+    }
+
       adminConsultasGrid.hidden = true;
       if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
       if (adminModulePlaceholder) adminModulePlaceholder.hidden = true;
