@@ -1098,6 +1098,7 @@
     const selected = event.target.closest('[data-consulta-card]');
     if (!selected) return;
     const kind = selected.dataset.consultaCard;
+    event.stopPropagation();
     if (kind === 'expedientes') {
       adminConsultasGrid.hidden = true;
       if (adminSolicitudesTools) adminSolicitudesTools.hidden = false;
