@@ -1145,7 +1145,7 @@
       if (adminAgendaModule) adminAgendaModule.hidden = true;
       const isSolicitudes = card.dataset.adminModule === 'solicitudes';
       const adminConsultasGrid = document.getElementById('admin-consultas-grid');
-      if (adminConsultasGrid) adminConsultasGrid.hidden = !isSolicitudes;
+      if (adminConsultasGrid) { adminConsultasGrid.hidden = true; if (isSolicitudes) adminConsultasGrid.hidden = false; }
       if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
       if (adminModulePlaceholder) adminModulePlaceholder.hidden = isSolicitudes;
       if (isSolicitudes && adminConsultasGrid) adminConsultasGrid.querySelectorAll('[data-consulta-card]').forEach((item) => item.disabled = false);
