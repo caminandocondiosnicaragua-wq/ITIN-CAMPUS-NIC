@@ -1141,8 +1141,10 @@
       adminModuleView.hidden = false;
       // En modo de trabajo se ocultan los accesos globales para dejar espacio al módulo activo.
       const adminMailboxModule = document.getElementById('admin-mailbox-module');
+      const adminNotificationsModule = document.getElementById('admin-notifications-module');
       const adminAgendaModule = document.getElementById('admin-agenda-module');
       if (adminMailboxModule) adminMailboxModule.hidden = true;
+      if (adminNotificationsModule) adminNotificationsModule.hidden = true;
       if (adminAgendaModule) adminAgendaModule.hidden = true;
       const isSolicitudes = card.dataset.adminModule === 'solicitudes';
       const adminConsultasGrid = document.getElementById('admin-consultas-grid');
@@ -1160,8 +1162,10 @@
       if (adminSolicitudesTools) adminSolicitudesTools.hidden = true;
       adminDashboard.querySelector('.admin-card-grid').hidden = false;
       const adminMailboxModule = document.getElementById('admin-mailbox-module');
+      const adminNotificationsModule = document.getElementById('admin-notifications-module');
       const adminAgendaModule = document.getElementById('admin-agenda-module');
       if (adminMailboxModule) adminMailboxModule.hidden = false;
+      if (adminNotificationsModule) adminNotificationsModule.hidden = false;
       if (adminAgendaModule) adminAgendaModule.hidden = false;
     });
   }
