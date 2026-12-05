@@ -2858,7 +2858,7 @@
       const result = await adminNotificationsRequest();
       if (activeAdminStudent !== student || !section.isConnected) return;
       const records = (Array.isArray(result.registros) ? result.registros : [])
-        .filter(r => String(r.correo || '').trim().toLowerCase() === email);
+        .filter(r => (r.estudianteId && r.estudianteId === recordId(student)) || (!r.estudianteId && String(r.correo || '').trim().toLowerCase() === email));
       const groups = [
         { type:'Solicitud', title:'Notificación de solicitud', records:records.filter(r => String(r.tipo || '').toLowerCase() === 'solicitud') },
         { type:'Bienvenida', title:'Notificación de matrícula', records:records.filter(r => String(r.tipo || '').toLowerCase() === 'bienvenida') }
