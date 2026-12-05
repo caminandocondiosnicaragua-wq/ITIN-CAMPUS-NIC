@@ -1,6 +1,7 @@
 (() => {
   const API_URL = 'https://script.google.com/macros/s/AKfycbxauXEu0OSdzjVBL6Z4GzxR6Jd_-OQwCsnLL6g-h-ERhr8qszpUZc4scZWlMm6veWPsow/exec';
   const CONTACT_API_URL = 'https://script.google.com/macros/s/AKfycbxWln_ygIk8UWSVlzdSL8nerFyF2ppeM1OHcgn9X1dftgTpOaz6d1DaVJKWCvWBXCvycw/exec';
+  const NOTIFICATIONS_API_URL = 'https://script.google.com/macros/s/AKfycbzcC7ovUkuDeXVLkG0ENk9LoMWP4_vqtwKCnOdwEfzzGzkaz141DDpVFNOFYuIiIN4LCw/exec';
   const sections = [...document.querySelectorAll('[data-section]')];
   const navLinks = [...document.querySelectorAll('[data-page]')];
   const menu = document.getElementById('main-nav');
@@ -2765,6 +2766,129 @@
     }
   }
 
+
+  // Notificaciones ITIN: módulo independiente. Reutiliza la sesión Google verificada.
+  const notificationsRoot = document.getElementById('admin-notifications-module');
+  const notificationsDialog = document.getElementById('admin-notifications-dialog');
+  const notificationsOpen = document.getElementById('admin-notifications-open');
+  const notificationsClose = document.getElementById('admin-notifications-close');
+  const notificationsRefresh = document.getElementById('admin-notifications-refresh');
+  const notificationsList = document.getElementById('admin-notifications-list');
+  const notificationsDetail = document.getElementById('admin-notifications-detail');
+  const notificationsStatus = document.getElementById('admin-notifications-status');
+  let adminNotificationRecords = [];
+  let adminNotificationFilter = 'todas';
+  let adminNotificationSelected = '';
+  let adminNotificationsBusy = false;
+
+  function setAdminNotificationsStatus(message, error) {
+    if (!notificationsStatus) return;
+    notificationsStatus.textContent = message;
+    notificationsStatus.dataset.state = error ? 'error' : 'neutral';
+  }
+  async function adminNotificationsRequest() {
+    if (!adminCredential) throw new Error('Tu sesión administrativa ha terminado. Vuelve a iniciar sesión.');
+    const response = await fetch(NOTIFICATIONS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ accion: 'historialAdmin', credential: adminCredential, limite: 100 }),
+      redirect: 'follow'
+    });
+    const raw = await response.text();
+    let result;
+    try { result = JSON.parse(raw); } catch (_) { throw new Error('El servicio de notificaciones no devolvió JSON válido.'); }
+    if (!response.ok || result.success !== true) throw new Error(result.error || 'No se pudo consultar el historial de notificaciones.');
+    return result;
+  }
+  function notificationStatusLabel(value) {
+    const v = String(value || '').toLowerCase();
+    return v === 'enviado' ? 'Enviada' : v === 'error' ? 'Con error' : v === 'procesando' ? 'En proceso' : 'Pendiente';
+  }
+  function notificationDate(value) {
+    if (!value) return 'Fecha no disponible';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString('es-NI', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+  function renderAdminNotificationsList() {
+    if (!notificationsList) return;
+    const filtered = adminNotificationRecords.filter(r => adminNotificationFilter === 'todas' || String(r.estado).toLowerCase() === adminNotificationFilter);
+    notificationsList.replaceChildren();
+    const count = document.getElementById('admin-notifications-list-count');
+    if (count) count.textContent = filtered.length + (filtered.length === 1 ? ' registro' : ' registros');
+    document.querySelectorAll('[data-notification-filter]').forEach(b => b.classList.toggle('is-active', b.dataset.notificationFilter === adminNotificationFilter));
+    if (!filtered.length) {
+      const empty = document.createElement('p'); empty.className = 'admin-notifications-empty';
+      empty.textContent = 'No hay notificaciones en esta categoría.'; notificationsList.appendChild(empty); return;
+    }
+    filtered.forEach(r => {
+      const button = document.createElement('button'); button.type = 'button';
+      button.className = 'admin-notifications-item' + (r.pageId === adminNotificationSelected ? ' is-selected' : '');
+      const title = document.createElement('strong'); title.textContent = r.asunto || (r.tipo + ' - ' + (r.idNot || 'Notificación'));
+      const meta = document.createElement('span'); meta.textContent = (r.tipo || 'Notificación') + ' · ' + notificationDate(r.fecha);
+      const state = document.createElement('small'); state.textContent = notificationStatusLabel(r.estado); state.dataset.state = String(r.estado || 'pendiente').toLowerCase();
+      button.append(title, meta, state); button.addEventListener('click', () => { adminNotificationSelected = r.pageId; renderAdminNotificationsList(); renderAdminNotificationDetail(r); });
+      notificationsList.appendChild(button);
+    });
+  }
+  function renderAdminNotificationDetail(r) {
+    if (!notificationsDetail) return;
+    notificationsDetail.replaceChildren();
+    const heading = document.createElement('div'); heading.className = 'admin-notifications-detail-heading';
+    const kicker = document.createElement('p'); kicker.textContent = (r.tipo || 'Notificación') + ' · ' + (r.idNot || '');
+    const title = document.createElement('h3'); title.textContent = r.asunto || 'Sin asunto';
+    const status = document.createElement('span'); status.textContent = notificationStatusLabel(r.estado); status.dataset.state = String(r.estado || 'pendiente').toLowerCase();
+    heading.append(kicker, title, status); notificationsDetail.appendChild(heading);
+    const meta = document.createElement('dl'); meta.className = 'admin-notifications-meta';
+    [['Destinatario principal',r.correo],['Programa',r.programa],['Fecha',notificationDate(r.fecha)]].forEach(([label,value]) => {
+      if (!value) return; const wrap = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = label; dd.textContent = value; wrap.append(dt,dd); meta.appendChild(wrap);
+    });
+    notificationsDetail.appendChild(meta);
+    const bodyTitle = document.createElement('h4'); bodyTitle.textContent = 'Contenido del mensaje';
+    const body = document.createElement('pre'); body.className = 'admin-notifications-message'; body.textContent = r.mensaje || r.detalle || 'No hay contenido de mensaje disponible para este registro.';
+    notificationsDetail.append(bodyTitle, body);
+    const deliveryTitle = document.createElement('h4'); deliveryTitle.textContent = 'Estado por destinatario';
+    notificationsDetail.appendChild(deliveryTitle);
+    const deliveries = document.createElement('div'); deliveries.className = 'admin-notifications-deliveries';
+    (r.entregas || []).forEach(d => {
+      const item = document.createElement('div'), who = document.createElement('strong'), state = document.createElement('span'), note = document.createElement('small');
+      item.className = 'admin-notifications-delivery'; who.textContent = d.correo || 'Destinatario'; state.textContent = d.estado || 'Pendiente'; note.textContent = d.error || (d.fecha ? notificationDate(d.fecha) : '');
+      item.append(who,state,note); deliveries.appendChild(item);
+    });
+    if (!deliveries.children.length) { const none = document.createElement('p'); none.textContent = 'Todavía no hay resultados individuales de entrega.'; deliveries.appendChild(none); }
+    notificationsDetail.appendChild(deliveries);
+  }
+  async function loadAdminNotifications() {
+    if (adminNotificationsBusy) return;
+    adminNotificationsBusy = true; setAdminNotificationsStatus('Consultando Notion…', false);
+    if (notificationsRefresh) notificationsRefresh.disabled = true;
+    try {
+      const result = await adminNotificationsRequest();
+      adminNotificationRecords = Array.isArray(result.registros) ? result.registros : [];
+      const counts = { enviado:0, pendiente:0, error:0 };
+      adminNotificationRecords.forEach(r => { const s=String(r.estado||'pendiente').toLowerCase(); if (s==='enviado') counts.enviado++; else if(s==='error') counts.error++; else counts.pendiente++; });
+      [['admin-notifications-sent',counts.enviado],['admin-notifications-pending',counts.pendiente],['admin-notifications-error',counts.error],['admin-notifications-total',adminNotificationRecords.length]].forEach(([id,value]) => { const el=document.getElementById(id); if(el) el.textContent=String(value); });
+      renderAdminNotificationsList();
+      const selected=adminNotificationRecords.find(r=>r.pageId===adminNotificationSelected);
+      if(selected) renderAdminNotificationDetail(selected);
+      else if(notificationsDetail) { notificationsDetail.innerHTML='<div class="admin-notifications-empty-detail"><span>✉</span><strong>Selecciona una notificación</strong><p>El contenido del mensaje aparecerá aquí.</p></div>'; }
+      setAdminNotificationsStatus('Historial actualizado. ' + adminNotificationRecords.length + ' notificaciones consultadas.', false);
+    } catch(error) { setAdminNotificationsStatus(error.message || 'No se pudo cargar el historial.', true); }
+    finally { adminNotificationsBusy=false; if(notificationsRefresh) notificationsRefresh.disabled=false; }
+  }
+  function openAdminNotifications() {
+    if (!adminCredential) { setAdminNotificationsStatus('Inicia sesión como administrador para consultar las notificaciones.', true); return; }
+    if (notificationsDialog) notificationsDialog.hidden=false;
+    document.body.classList.add('admin-notifications-open');
+    loadAdminNotifications();
+  }
+  function closeAdminNotifications() { if(notificationsDialog) notificationsDialog.hidden=true; document.body.classList.remove('admin-notifications-open'); }
+  if (notificationsOpen) notificationsOpen.addEventListener('click', openAdminNotifications);
+  if (notificationsClose) notificationsClose.addEventListener('click', closeAdminNotifications);
+  if (notificationsRefresh) notificationsRefresh.addEventListener('click', loadAdminNotifications);
+  if (notificationsDialog) notificationsDialog.addEventListener('click', e => { if(e.target===notificationsDialog) closeAdminNotifications(); });
+  document.querySelectorAll('[data-notification-filter]').forEach(b => b.addEventListener('click', () => { adminNotificationFilter=b.dataset.notificationFilter; renderAdminNotificationsList(); }));
+  document.addEventListener('keydown', e => { if(e.key==='Escape' && notificationsDialog && !notificationsDialog.hidden) closeAdminNotifications(); });
 
   // Agenda ITIN aislada: mantiene intactos el buzón y los demás módulos.
   const ADMIN_AGENDA_API_URL = 'https://script.google.com/macros/s/AKfycbyQizXsJrBxGFJLKUYAaOSx7Qlk-2IINAUWrLWX3d2KKDabidzehdB-bcjycMsaJKKJXA/exec';
