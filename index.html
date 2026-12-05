@@ -328,6 +328,36 @@
   </div>
   </div>
 </section>
+<section id="admin-notifications-module" class="admin-notifications-module" aria-label="Notificaciones ITIN">
+  <button type="button" class="admin-notifications-card" id="admin-notifications-open" aria-haspopup="dialog" aria-controls="admin-notifications-dialog">
+    <span class="admin-notifications-card-icon" aria-hidden="true">✉</span>
+    <span class="admin-notifications-card-copy"><strong>Notificaciones ITIN</strong><small>Historial de correos y estado de entrega</small></span>
+    <span class="admin-notifications-card-count" id="admin-notifications-total">0</span>
+    <span class="admin-notifications-card-chevron" aria-hidden="true">⌄</span>
+  </button>
+  <div class="admin-notifications-overlay" id="admin-notifications-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="admin-notifications-title">
+    <section class="admin-notifications-window">
+      <button type="button" class="admin-notifications-close" id="admin-notifications-close" aria-label="Cerrar notificaciones">×</button>
+      <header class="admin-notifications-heading"><span class="admin-notifications-heading-icon" aria-hidden="true">✉</span><div><p>COMUNICACIONES INSTITUCIONALES</p><h2 id="admin-notifications-title">Notificaciones ITIN</h2><small>Consulta los correos enviados, pendientes y con error</small></div></header>
+      <div class="admin-notifications-summary" aria-live="polite">
+        <div><strong id="admin-notifications-sent">0</strong><span>Enviadas</span></div>
+        <div><strong id="admin-notifications-pending">0</strong><span>Pendientes</span></div>
+        <div><strong id="admin-notifications-error">0</strong><span>Con error</span></div>
+      </div>
+      <div class="admin-notifications-toolbar"><p id="admin-notifications-status" role="status" aria-live="polite">Preparando historial…</p><button type="button" id="admin-notifications-refresh">↻ Actualizar</button></div>
+      <nav class="admin-notifications-filters" aria-label="Filtrar notificaciones">
+        <button type="button" data-notification-filter="todas" class="is-active">Todas</button>
+        <button type="button" data-notification-filter="enviado">Enviadas</button>
+        <button type="button" data-notification-filter="pendiente">Pendientes</button>
+        <button type="button" data-notification-filter="error">Con error</button>
+      </nav>
+      <div class="admin-notifications-workspace">
+        <aside class="admin-notifications-list-panel"><div class="admin-notifications-list-heading"><strong>Historial</strong><span id="admin-notifications-list-count">0 registros</span></div><div id="admin-notifications-list" class="admin-notifications-list"><p class="admin-notifications-empty">Cargando notificaciones…</p></div></aside>
+        <article class="admin-notifications-detail-panel" id="admin-notifications-detail"><div class="admin-notifications-empty-detail"><span>✉</span><strong>Selecciona una notificación</strong><p>Podrás leer el contenido del mensaje, consultar sus destinatarios y revisar el estado de cada envío.</p></div></article>
+      </div>
+    </section>
+  </div>
+</section>
 <section id="admin-agenda-module" class="admin-agenda-module" aria-label="Agenda administrativa">
   <div class="admin-agenda-sticker">
     <button type="button" class="admin-agenda-sticker-open" id="admin-agenda-open" aria-haspopup="dialog" aria-controls="admin-agenda-dialog">
