@@ -2425,7 +2425,6 @@
       });
       activeAdminQuestions = [...questionsById.values()];
       renderAdminStudentDetail(student);
-      renderStudentNotificationStatus(student);
       renderProfilePhoto(student, activeAdminDocuments);
       showDetailStatus('Expediente listo. Los datos se conservan en caché durante esta sesión.', false);
     } catch (error) {
@@ -2800,113 +2799,6 @@
     try { result = JSON.parse(raw); } catch (_) { throw new Error('El servicio de notificaciones no devolvió JSON válido.'); }
     if (!response.ok || result.success !== true) throw new Error(result.error || 'No se pudo consultar el historial de notificaciones.');
     return result;
-  }
-
-  // Estado de notificaciones dentro del expediente. Consulta independiente:
-  // Solicitud y Bienvenida nunca se mezclan; el envío actúa sobre el pageId existente.
-  function studentNotificationEmail(student) {
-    return String(fieldValue(student, ['Correo','Email','Correo electrónico','CorreoElectronico']) || '').trim().toLowerCase();
-  }
-  function notificationStateKey(value) {
-    const v = String(value || 'pendiente').trim().toLowerCase();
-    return v === 'enviado' ? 'enviado' : v === 'error' ? 'error' : v === 'procesando' ? 'procesando' : 'pendiente';
-  }
-  async function retryStudentNotification(record, button, statusNode) {
-    if (!record || !record.pageId || !adminCredential) return;
-    const state = notificationStateKey(record.estado);
-    if (state !== 'pendiente' && state !== 'error') return;
-    if (!window.confirm('¿Enviar/reintentar esta notificación? Los destinatarios que ya recibieron el correo no volverán a recibirlo.')) return;
-    button.disabled = true;
-    button.textContent = 'Enviando…';
-    try {
-      const response = await fetch(NOTIFICATIONS_API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ accion: 'reintentarAdmin', credential: adminCredential, pageId: record.pageId }),
-        redirect: 'follow'
-      });
-      const raw = await response.text();
-      let result;
-      try { result = JSON.parse(raw); } catch (_) { throw new Error('El servicio de notificaciones no devolvió JSON válido.'); }
-      if (!response.ok || result.success !== true) throw new Error(result.error || result.mensaje || 'No se pudo enviar la notificación.');
-      if (statusNode) statusNode.textContent = 'Estado actualizado: ' + notificationStatusLabel(result.estado || (result.success ? 'enviado' : 'error'));
-      await renderStudentNotificationStatus(activeAdminStudent);
-    } catch (error) {
-      if (statusNode) statusNode.textContent = error.message || 'No se pudo enviar la notificación.';
-      button.disabled = false;
-      button.textContent = 'Reintentar envío';
-    }
-  }
-  async function renderStudentNotificationStatus(student) {
-    if (!adminDetailContent || !student || !adminCredential) return;
-    const email = studentNotificationEmail(student);
-    const section = document.createElement('section');
-    section.className = 'admin-detail-page admin-student-notification-status';
-    section.style.cssText = 'margin-top:18px;padding:18px;border:1px solid #dfd2b9;border-radius:16px;background:#fffdf8;';
-    const heading = document.createElement('h4');
-    heading.textContent = 'Estado de notificaciones';
-    section.appendChild(heading);
-    const intro = document.createElement('p');
-    intro.textContent = email ? 'Se consultan por separado las notificaciones de solicitud y de matrícula.' : 'Este expediente no tiene un correo registrado para relacionar sus notificaciones.';
-    section.appendChild(intro);
-    const loading = document.createElement('p');
-    loading.textContent = 'Consultando historial…';
-    section.appendChild(loading);
-    adminDetailContent.appendChild(section);
-    try {
-      if (!email) { loading.textContent = 'No se puede relacionar el historial sin el correo del estudiante.'; return; }
-      const result = await adminNotificationsRequest();
-      if (activeAdminStudent !== student || !section.isConnected) return;
-      const records = (Array.isArray(result.registros) ? result.registros : [])
-        .filter(r => (r.estudianteId && r.estudianteId === recordId(student)) || (!r.estudianteId && String(r.correo || '').trim().toLowerCase() === email));
-      const groups = [
-        { type:'Solicitud', title:'Notificación de solicitud', records:records.filter(r => String(r.tipo || '').toLowerCase() === 'solicitud') },
-        { type:'Bienvenida', title:'Notificación de matrícula', records:records.filter(r => String(r.tipo || '').toLowerCase() === 'bienvenida') }
-      ];
-      loading.remove();
-      groups.forEach(group => {
-        const card = document.createElement('div');
-        card.style.cssText = 'margin-top:12px;padding:14px;border:1px solid #eadfc9;border-radius:12px;background:#fff;';
-        const title = document.createElement('strong');
-        title.textContent = group.title;
-        card.appendChild(title);
-        if (!group.records.length) {
-          const empty = document.createElement('p');
-          empty.textContent = 'Sin notificaciones registradas para este estudiante.';
-          card.appendChild(empty);
-        } else {
-          group.records.sort((a,b) => new Date(b.fecha || 0) - new Date(a.fecha || 0)).forEach(record => {
-            const row = document.createElement('div');
-            row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #eee5d6;';
-            const info = document.createElement('div');
-            info.style.cssText = 'flex:1;min-width:190px;';
-            const label = document.createElement('div');
-            label.style.fontWeight = '600';
-            label.textContent = (record.idNot || record.asunto || group.type) + (record.tipo === 'Bienvenida' && record.programa ? ' · ' + record.programa : '');
-            const state = document.createElement('div');
-            state.textContent = 'Estado: ' + notificationStatusLabel(record.estado);
-            state.dataset.state = notificationStateKey(record.estado);
-            state.style.cssText = 'font-size:13px;margin-top:3px;';
-            info.append(label,state);
-            row.appendChild(info);
-            const stateKey = notificationStateKey(record.estado);
-            if (stateKey === 'pendiente' || stateKey === 'error') {
-              const send = document.createElement('button');
-              send.type = 'button';
-              send.className = 'button button-secondary';
-              send.textContent = stateKey === 'error' ? 'Reintentar envío' : 'Enviar notificación';
-              send.addEventListener('click', () => retryStudentNotification(record, send, state));
-              row.appendChild(send);
-            }
-            card.appendChild(row);
-          });
-        }
-        section.appendChild(card);
-      });
-    } catch (error) {
-      loading.textContent = error.message || 'No se pudo consultar el estado de las notificaciones.';
-      loading.dataset.state = 'error';
-    }
   }
 
   function notificationStatusLabel(value) {
